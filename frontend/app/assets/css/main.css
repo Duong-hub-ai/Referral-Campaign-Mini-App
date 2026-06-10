@@ -1,0 +1,38 @@
+@import "tailwindcss";
+
+html {
+  overflow-x: hidden;
+}
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+  overflow-x: hidden;
+}
+
+/* Shared mobile card list (tables switch to these below md) */
+.mobile-card-list {
+  @apply divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white shadow-sm;
+}
+
+.mobile-card {
+  @apply space-y-3 p-4;
+}
+
+.mobile-card-label {
+  @apply text-xs font-medium uppercase tracking-wide text-slate-400;
+}
+
+.mobile-card-value {
+  @apply text-sm text-slate-700;
+}
+
+/* Horizontally scrollable filter/tab rows on narrow screens */
+.scroll-tabs {
+  @apply -mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.scroll-tabs::-webkit-scrollbar {
+  display: none;
+}

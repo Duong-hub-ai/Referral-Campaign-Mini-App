@@ -1,0 +1,120 @@
+// SQLite does not support Prisma enums, so enum-like fields are stored as
+// strings and constrained at the API boundary via DTO validation.
+// Allowed values:
+//   Campaign.status            -> ACTIVE | PAUSED
+//   Campaign.referrerRewardType -> CREDIT | CASH
+//   Campaign.refereeRewardType  -> DISCOUNT | CREDIT | NONE
+//   Referral.status            -> SIGNED_UP | QUALIFIED
+//   Reward.status              -> PENDING | APPROVED | PAID
+//   User.role                  -> ADMIN | REFERRER
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         String   @default("ADMIN")
+  referrerId   String?  @unique
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  referrer Referrer? @relation(fields: [referrerId], references: [id], onDelete: SetNull)
+}
+
+model Campaign {
+  id                  String   @id @default(cuid())
+  name                String
+  slug                String   @unique
+  status              String   @default("ACTIVE")
+  referrerRewardType  String
+  referrerRewardValue Float
+  refereeRewardType   String
+  refereeRewardValue  Float
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  campaignReferrers CampaignReferrer[]
+  visits            ReferralVisit[]
+  referrals         Referral[]
+}
+
+model Referrer {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  referralCode String   @unique
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  campaignReferrers CampaignReferrer[]
+  visits            ReferralVisit[]
+  referrals         Referral[]
+  user              User?
+}
+
+model CampaignReferrer {
+  id         String   @id @default(cuid())
+  campaignId String
+  referrerId String
+  createdAt  DateTime @default(now())
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  referrer Referrer @relation(fields: [referrerId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, referrerId])
+}
+
+model ReferralVisit {
+  id         String   @id @default(cuid())
+  campaignId String
+  referrerId String
+  // Anonymous visitor fingerprint (hash of IP + user agent) for unique-visitor stats.
+  visitorId  String?
+  createdAt  DateTime @default(now())
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  referrer Referrer @relation(fields: [referrerId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId])
+  @@index([campaignId, visitorId])
+}
+
+model Referral {
+  id          String    @id @default(cuid())
+  campaignId  String
+  referrerId  String
+  name        String
+  email       String
+  status      String    @default("SIGNED_UP")
+  createdAt   DateTime  @default(now())
+  qualifiedAt DateTime?
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  referrer Referrer @relation(fields: [referrerId], references: [id], onDelete: Cascade)
+  reward   Reward?
+
+  @@unique([campaignId, email])
+  @@index([campaignId])
+}
+
+model Reward {
+  id         String    @id @default(cuid())
+  referralId String    @unique
+  status     String    @default("PENDING")
+  type       String
+  value      Float
+  createdAt  DateTime  @default(now())
+  approvedAt DateTime?
+  paidAt     DateTime?
+
+  referral Referral @relation(fields: [referralId], references: [id], onDelete: Cascade)
+}
